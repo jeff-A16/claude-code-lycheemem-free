@@ -21,6 +21,7 @@ import {
 } from './cleanup.js'
 import { cleanupOldVersions } from './nativeInstaller/index.js'
 import { autoUpdateMarketplacesAndPluginsInBackground } from './plugins/pluginAutoupdate.js'
+import { initExtractMemories as initLycheeExtractMemories } from '../services/extractMemories/extractMemories.js'
 
 // 24 hours in milliseconds
 const RECURRING_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000
@@ -33,6 +34,11 @@ export function startBackgroundHousekeeping(): void {
   void initSkillImprovement()
   if (feature('EXTRACT_MEMORIES')) {
     extractMemoriesModule!.initExtractMemories()
+  } else {
+    // LycheeMem path: always initialize extraction when EXTRACT_MEMORIES
+    // feature flag is off (external builds). The extractor checks
+    // isLycheeMemAvailable() at runtime and no-ops when the service is down.
+    initLycheeExtractMemories()
   }
   initAutoDream()
   void autoUpdateMarketplacesAndPluginsInBackground()

@@ -966,6 +966,12 @@ export async function runHeadless(
   // compiled in — drainPendingExtraction is a no-op when nothing is in flight.
   if (feature('EXTRACT_MEMORIES')) {
     await extractMemoriesModule!.drainPendingExtraction()
+  } else {
+    // LycheeMem path: drain via direct import when EXTRACT_MEMORIES is off
+    const { drainPendingExtraction } = await import(
+      '../services/extractMemories/extractMemories.js'
+    )
+    await drainPendingExtraction()
   }
 
   gracefulShutdownSync(

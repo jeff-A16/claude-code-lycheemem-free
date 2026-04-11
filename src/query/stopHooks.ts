@@ -53,6 +53,9 @@ import { executeAutoDream } from '../services/autoDream/autoDream.js'
 import {
   isLycheeMemAvailable,
 } from '../services/lycheeMem/client.js'
+import {
+  executeExtractMemories as lycheeExecuteExtractMemories,
+} from '../services/extractMemories/extractMemories.js'
 import { executePromptSuggestion } from '../services/PromptSuggestion/promptSuggestion.js'
 import { isBareMode, isEnvDefinedFalsy } from '../utils/envUtils.js'
 import {
@@ -153,16 +156,15 @@ export async function* handleStopHooks(
         stopHookContext,
         toolUseContext.appendSystemMessage,
       )
-    } else if (
-      feature('EXTRACT_MEMORIES') &&
-      !toolUseContext.agentId
-    ) {
-      // LycheeMem path: bypass isExtractModeActive() gate when LycheeMem is
-      // available — the extraction logic itself checks availability and
-      // handles the LycheeMem pipeline without needing the forked agent gate.
+    }
+    // LycheeMem path: independent of feature('EXTRACT_MEMORIES') build-time
+    // gate — that flag is false in external builds, but LycheeMem extraction
+    // must still run. Uses a direct import instead of the feature-gated
+    // require() so the code survives dead code elimination.
+    if (!toolUseContext.agentId) {
       void isLycheeMemAvailable().then(available => {
         if (available) {
-          void extractMemoriesModule!.executeExtractMemories(
+          void lycheeExecuteExtractMemories(
             stopHookContext,
             toolUseContext.appendSystemMessage,
           )

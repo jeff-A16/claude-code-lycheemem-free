@@ -46,8 +46,11 @@ export async function findRelevantMemories(
   recentTools: readonly string[] = [],
   alreadySurfaced: ReadonlySet<string> = new Set(),
 ): Promise<RelevantMemory[]> {
-  // Try LycheeMem first
-  if (await isLycheeMemAvailable()) {
+  // Try LycheeMem first — skip for overly long queries (likely system prompts
+  // from forked agents, not real user input). LycheeMem's Pydantic schema
+  // enforces max_length=1000 on the query field; sending more triggers 422.
+  const LYCHEEMEM_QUERY_MAX_CHARS = 500
+  if (query.length <= LYCHEEMEM_QUERY_MAX_CHARS && await isLycheeMemAvailable()) {
     try {
       const result = await lycheeSmartSearch(query, {
         topK: 5,
